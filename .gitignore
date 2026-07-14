@@ -1,3 +1,9 @@
+# Playwright test automation
+node_modules/
+test-results/
+playwright-report/
+allure-results/
+allure-report/
 
 # Falcon2.0 generated files
 .falcon2/
