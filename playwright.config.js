@@ -31,9 +31,11 @@ module.exports = defineConfig({
     },
   ],
 
-  webServer: {
-    command: 'npm run start',
-    url: 'http://127.0.0.1:3000',
-    reuseExistingServer: !process.env.CI,
-  },
+  // webServer is only needed for local development with a local server
+  // Since we're using public URLs, it's optional and commented out
+  // webServer: {
+  //   command: 'npm run start',
+  //   url: 'http://127.0.0.1:3000',
+  //   reuseExistingServer: !process.env.CI,
+  // },
 });
