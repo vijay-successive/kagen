@@ -4,7 +4,7 @@
  */
 
 const { test, expect } = require('../fixtures');
-const allure = require('allure-playwright');
+const { allure } = require('allure-playwright');
 
 test.describe('Playwright Documentation Site', () => {
   /**
@@ -12,9 +12,9 @@ test.describe('Playwright Documentation Site', () => {
    * Demonstrates basic page navigation and assertions with allure annotations
    */
   test('should display homepage title', async ({ page }) => {
-    allure.epic('UI Testing');
-    allure.feature('Homepage');
-    allure.story('Title Display');
+    await allure.epic('UI Testing');
+    await allure.feature('Homepage');
+    await allure.story('Title Display');
 
     await page.goto('/');
     const title = await page.title();
