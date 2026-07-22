@@ -7,3 +7,14 @@
 .worktrees/
 .security-key
 logs/security/
+
+# Node.js and npm
+node_modules/
+package-lock.json
+npm-debug.log
+
+# Playwright and Allure generated artifacts
+allure-results/
+allure-report/
+test-results/
+.playwright/
