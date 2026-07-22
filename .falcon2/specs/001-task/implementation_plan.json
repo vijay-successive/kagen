@@ -1,0 +1,324 @@
+{
+  "feature": "Playwright + JavaScript Framework with Allure Reporting Setup",
+  "workflow_type": "feature",
+  "workflow_rationale": "Greenfield scaffolding of a complete test automation framework. All files are net-new with no existing codebase to modify or refactor. Feature workflow follows natural dependency order: foundation project files first, then Playwright config, then POM base classes, then concrete page objects and fixtures, then the sample test that wires it all together, and finally integration validation that proves the full pipeline works.",
+  "estimated_hours": 10,
+  "phases": [
+    {
+      "id": "phase-1-foundation",
+      "name": "Project Foundation",
+      "type": "setup",
+      "description": "Create the base project files that all subsequent phases depend on: package.json with devDependencies and npm scripts, update .gitignore to cover generated artefacts, and write README.md with full setup documentation including the Java prerequisite for Allure report generation.",
+      "depends_on": [],
+      "parallel_safe": true,
+      "subtasks": [
+        {
+          "id": "subtask-1-1",
+          "description": "Create package.json with all devDependencies (@playwright/test, allure-playwright, allure-commandline) and all 7 npm scripts (test, test:headed, test:debug, report:gen, report:open, report, clean). Do NOT add 'type: module' \u2014 project must stay CommonJS.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [
+            "package.json"
+          ],
+          "patterns_from": [],
+          "implementation_notes": "devDependencies: @playwright/test (latest), allure-playwright, allure-commandline. Scripts: test='playwright test', test:headed='playwright test --headed', test:debug='playwright test --debug', report:gen='allure generate allure-results --clean -o allure-report', report:open='allure open allure-report', report='npm run report:gen && npm run report:open', clean='rm -rf allure-results allure-report test-results'. Do NOT add 'type:module'.",
+          "verification": {
+            "type": "command",
+            "command": "node -e \"const p = require('./package.json'); const s = p.scripts; console.log(s.test && s['report:gen'] && s.clean ? 'OK' : 'FAIL')\"",
+            "expected": "OK"
+          },
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "id": "phase-2-config",
+      "name": "Playwright Configuration",
+      "type": "implementation",
+      "description": "Create playwright.config.js using CommonJS defineConfig with: allure-playwright reporter integration (outputFolder: allure-results), multi-browser matrix (Chromium, Firefox, WebKit using devices), CI-aware timeout/retry/worker settings, and baseURL read from the BASE_URL environment variable.",
+      "depends_on": [
+        "phase-1-foundation"
+      ],
+      "parallel_safe": true,
+      "subtasks": []
+    },
+    {
+      "id": "phase-3-pom-base",
+      "name": "Page Object Infrastructure",
+      "type": "implementation",
+      "description": "Create the Page Object Model base class (pages/BasePage.js) with shared navigation and utility methods, and the helpers/utils.js file with generic utility functions. Both files are independent and can be created in parallel.",
+      "depends_on": [
+        "phase-2-config"
+      ],
+      "parallel_safe": true,
+      "subtasks": [
+        {
+          "id": "subtask-3-1",
+          "description": "Create pages/BasePage.js as a CommonJS class. Constructor takes a single 'page' parameter (Playwright Page object). Implement three methods: navigate(path='') calls page.goto(path), getTitle() returns page.title(), waitForVisible(locator) awaits locator.waitFor({state:'visible'}). Use JSDoc @param for IDE support. Export with module.exports = { BasePage }. No browser-specific or page-specific logic.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [
+            "pages/BasePage.js"
+          ],
+          "patterns_from": [],
+          "implementation_notes": "JSDoc: /** @param {import('@playwright/test').Page} page */. Methods are async. Export: module.exports = { BasePage }. Keep generic \u2014 no page-specific selectors here.",
+          "verification": {
+            "type": "command",
+            "command": "node -e \"const {BasePage} = require('./pages/BasePage.js'); const bp = new BasePage({}); console.log(typeof bp.navigate === 'function' ? 'OK' : 'FAIL')\"",
+            "expected": "OK"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "subtask-3-2",
+          "description": "Create helpers/utils.js with 3 reusable utility functions: generateRandomString(length) returns a random alphanumeric string, sleep(ms) returns a Promise that resolves after ms milliseconds, formatDate(date) returns a locale date string. Export all via module.exports.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [
+            "helpers/utils.js"
+          ],
+          "patterns_from": [],
+          "implementation_notes": "All CommonJS. Example: generateRandomString uses Math.random and toString(36). sleep wraps setTimeout in a Promise. formatDate calls toLocaleDateString(). module.exports = { generateRandomString, sleep, formatDate }.",
+          "verification": {
+            "type": "command",
+            "command": "node -e \"const {generateRandomString, sleep, formatDate} = require('./helpers/utils.js'); console.log(typeof generateRandomString === 'function' && typeof sleep === 'function' ? 'OK' : 'FAIL')\"",
+            "expected": "OK"
+          },
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "id": "phase-4-pom-concrete",
+      "name": "Concrete Page Objects and Fixtures",
+      "type": "implementation",
+      "description": "Create ExamplePage.js extending BasePage with page-specific locators and actions, then create fixtures/index.js extending @playwright/test to inject ExamplePage into tests. ExamplePage must be created before fixtures since fixtures import it.",
+      "depends_on": [
+        "phase-3-pom-base"
+      ],
+      "parallel_safe": false,
+      "subtasks": [
+        {
+          "id": "subtask-4-1",
+          "description": "Create pages/ExamplePage.js extending BasePage. Add a heading getter (returns page.locator('h1')), a navLinks getter (returns page.locator('nav a')), and a getHeadingText() async method that returns the inner text of the heading. Import BasePage with require('./BasePage'). Export with module.exports = { ExamplePage }.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [
+            "pages/ExamplePage.js"
+          ],
+          "patterns_from": [
+            "pages/BasePage.js"
+          ],
+          "implementation_notes": "const { BasePage } = require('./BasePage'); class ExamplePage extends BasePage { ... }. Locators as getters using page.locator(). getHeadingText() returns this.heading.innerText(). module.exports = { ExamplePage }.",
+          "verification": {
+            "type": "command",
+            "command": "node -e \"const {ExamplePage} = require('./pages/ExamplePage.js'); const ep = new ExamplePage({}); console.log(typeof ep.getHeadingText === 'function' ? 'OK' : 'FAIL')\"",
+            "expected": "OK"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "subtask-4-2",
+          "description": "Create fixtures/index.js that extends @playwright/test base with an 'examplePage' fixture. The fixture instantiates new ExamplePage(page) and passes it to use(). Export { test, expect } from this file. All test files must import from fixtures/index.js rather than directly from @playwright/test.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [
+            "fixtures/index.js"
+          ],
+          "patterns_from": [
+            "pages/ExamplePage.js"
+          ],
+          "implementation_notes": "const { test: base, expect } = require('@playwright/test'); const { ExamplePage } = require('../pages/ExamplePage'); const test = base.extend({ examplePage: async ({ page }, use) => { await use(new ExamplePage(page)); } }); module.exports = { test, expect };",
+          "verification": {
+            "type": "command",
+            "command": "node -e \"const f = require('./fixtures/index.js'); console.log(f.test && f.expect ? 'OK' : 'FAIL')\"",
+            "expected": "OK"
+          },
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "id": "phase-5-sample-test",
+      "name": "Sample Test",
+      "type": "implementation",
+      "description": "Create tests/example.spec.js \u2014 a minimal but complete test that imports {test, expect} from the custom fixtures file, uses Allure annotations (epic/feature/story), and demonstrates both direct page usage and injected examplePage fixture usage. This is the capstone file that validates the entire framework pipeline.",
+      "depends_on": [
+        "phase-4-pom-concrete"
+      ],
+      "parallel_safe": true,
+      "subtasks": [
+        {
+          "id": "subtask-5-1",
+          "description": "Create tests/example.spec.js importing {test, expect} from '../fixtures' (NOT from @playwright/test). Import allure from 'allure-playwright'. Write a test.describe block 'Playwright Documentation Site' containing: (1) a test 'should display homepage title' using allure.epic/feature/story annotations and page.goto('/') + title assertion, (2) a test 'should display heading using page object' using the examplePage fixture to navigate and check a heading. Use page.goto('/') not hardcoded URLs.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [
+            "tests/example.spec.js"
+          ],
+          "patterns_from": [
+            "fixtures/index.js"
+          ],
+          "implementation_notes": "const { test, expect } = require('../fixtures'); const { allure } = require('allure-playwright'); \u2014 CommonJS only. Use await allure.epic('Smoke'), await allure.feature('Navigation'), await allure.story('...') inside the test body. expect(page).toHaveTitle(/Playwright/) for title check.",
+          "verification": {
+            "type": "command",
+            "command": "ls tests/example.spec.js && grep -q 'allure-playwright' tests/example.spec.js && grep -q \"require('../fixtures')\" tests/example.spec.js && echo OK",
+            "expected": "OK"
+          },
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "id": "phase-6-integration",
+      "name": "Integration Validation",
+      "type": "integration",
+      "description": "Install all npm dependencies and Playwright browser binaries, then run the example test suite to verify the complete pipeline: test execution succeeds \u2192 allure-results/ populated with JSON files. This is the final proof that the framework is correctly wired together.",
+      "depends_on": [
+        "phase-5-sample-test"
+      ],
+      "parallel_safe": false,
+      "subtasks": [
+        {
+          "id": "subtask-6-1",
+          "description": "Install npm dependencies by running 'npm install', then install Playwright browser binaries with 'npx playwright install'. Verify both commands complete with exit code 0. This prepares the environment for running tests.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [],
+          "patterns_from": [],
+          "implementation_notes": "Run npm install first, then npx playwright install. For speed in validation, installing just chromium ('npx playwright install chromium') is acceptable for the smoke check.",
+          "verification": {
+            "type": "command",
+            "command": "npm install && npx playwright install chromium && echo INSTALLED",
+            "expected": "INSTALLED"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "subtask-6-2",
+          "description": "Run the Playwright test suite on Chromium (for speed) using 'npx playwright test --project=chromium'. Verify tests exit 0 (all pass) and that the allure-results/ directory is populated with at least one .json result file, confirming the Allure reporter integration is working.",
+          "service": "playwright-framework",
+          "files_to_modify": [],
+          "files_to_create": [],
+          "patterns_from": [],
+          "implementation_notes": "If tests fail, check: (1) BASE_URL is reachable (default https://playwright.dev), (2) allure-playwright is correctly configured in playwright.config.js, (3) require paths in test file are correct relative paths.",
+          "verification": {
+            "type": "command",
+            "command": "npx playwright test --project=chromium && ls allure-results/*.json 2>/dev/null | wc -l | awk '{print ($1+0 > 0 ? \"OK\" : \"FAIL\")}'",
+            "expected": "OK"
+          },
+          "status": "pending"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total_phases": 6,
+    "total_subtasks": 11,
+    "services_involved": [
+      "playwright-framework"
+    ],
+    "parallelism": {
+      "max_parallel_phases": 1,
+      "parallel_groups": [],
+      "recommended_workers": 1,
+      "speedup_estimate": "N/A \u2014 all phases form a sequential dependency chain; no two phases can run in parallel"
+    },
+    "startup_command": "source falcon2/.venv/bin/activate && python falcon2/run.py --spec 001 --parallel 1"
+  },
+  "verification_strategy": {
+    "risk_level": "low",
+    "skip_validation": false,
+    "test_creation_phase": "phase-5-sample-test",
+    "test_types_required": [
+      "unit"
+    ],
+    "security_scanning_required": false,
+    "staging_deployment_required": false,
+    "acceptance_criteria": [
+      "npx playwright test exits 0 (all sample tests pass)",
+      "allure-results/ populated with .json files after test run",
+      "All 9 required files exist (package.json, playwright.config.js, tests/example.spec.js, pages/BasePage.js, pages/ExamplePage.js, fixtures/index.js, helpers/utils.js, .gitignore updated, README.md)",
+      "No TypeScript files (.ts, tsconfig.json) exist in the project",
+      "No ESM syntax (import/export) in any .js file \u2014 all CommonJS",
+      ".gitignore covers allure-results/, allure-report/, test-results/, node_modules/"
+    ],
+    "verification_steps": [
+      {
+        "name": "File Structure Check",
+        "command": "ls playwright.config.js package.json README.md tests/example.spec.js pages/BasePage.js pages/ExamplePage.js fixtures/index.js helpers/utils.js",
+        "expected_outcome": "All 8 files listed without error",
+        "type": "command",
+        "required": true,
+        "blocking": true
+      },
+      {
+        "name": "CommonJS Compliance Check",
+        "command": "grep -rn '^import ' tests/ pages/ fixtures/ helpers/ --include='*.js' | wc -l",
+        "expected_outcome": "0 (no ESM import statements)",
+        "type": "command",
+        "required": true,
+        "blocking": true
+      },
+      {
+        "name": "Gitignore Coverage",
+        "command": "grep -q 'allure-results' .gitignore && grep -q 'node_modules' .gitignore && grep -q 'test-results' .gitignore && echo OK",
+        "expected_outcome": "OK",
+        "type": "command",
+        "required": true,
+        "blocking": true
+      },
+      {
+        "name": "Playwright Test Run (Chromium)",
+        "command": "npx playwright test --project=chromium",
+        "expected_outcome": "All tests pass, exit code 0",
+        "type": "test",
+        "required": true,
+        "blocking": true
+      },
+      {
+        "name": "Allure Results Verification",
+        "command": "ls allure-results/*.json 2>/dev/null | wc -l",
+        "expected_outcome": "Count > 0 (at least one .json result file generated)",
+        "type": "command",
+        "required": true,
+        "blocking": true
+      }
+    ],
+    "reasoning": "Low risk greenfield setup \u2014 no existing code can be broken. The key risk is a misconfigured allure-playwright reporter that produces no output; the integration validation phase catches this by checking for .json files in allure-results/ after the test run. A single smoke run across Chromium is sufficient to prove the full pipeline."
+  },
+  "qa_acceptance": {
+    "unit_tests": {
+      "required": true,
+      "commands": [
+        "npx playwright test --project=chromium"
+      ],
+      "minimum_coverage": null
+    },
+    "integration_tests": {
+      "required": true,
+      "commands": [
+        "npx playwright test",
+        "ls allure-results/*.json | wc -l"
+      ],
+      "services_to_test": [
+        "playwright-framework"
+      ]
+    },
+    "e2e_tests": {
+      "required": false,
+      "commands": [],
+      "flows": []
+    },
+    "browser_verification": {
+      "required": false,
+      "pages": []
+    },
+    "database_verification": {
+      "required": false,
+      "checks": []
+    }
+  },
+  "qa_signoff": null,
+  "updated_at": "2026-07-14T11:21:17.785364+00:00"
+}
